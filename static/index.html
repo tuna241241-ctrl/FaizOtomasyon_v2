@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hukuk Faiz Otomasyonu</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand brand-logo-only">
+        <img class="brand-logo" src="/static/viennalogo.png" alt="ViennaLife" />
+      </div>
+
+      <nav class="menu">
+        <a class="menu-item" data-view="view-home" href="#home">
+          <i class="fa-solid fa-chart-line"></i><span>Dashboard</span>
+        </a>
+
+        <div class="menu-group-title">İşlemler</div>
+
+        <a class="menu-item" data-view="view-template" href="#template">
+          <i class="fa-solid fa-file-arrow-down"></i><span>Excel Template</span>
+        </a>
+        <a class="menu-item" data-view="view-import" href="#import">
+          <i class="fa-solid fa-file-import"></i><span>Excel Yükleme</span>
+        </a>
+
+        <a class="menu-item" data-view="view-export" href="#export">
+          <i class="fa-solid fa-file-export"></i><span>Rapor Export</span>
+        </a>
+
+        <div class="menu-group-title">Yönetim</div>
+        <a class="menu-item disabled" href="javascript:void(0)">
+          <i class="fa-solid fa-user-gear"></i><span>Ayarlar (demo)</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="pill">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Local Demo</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title" id="pageTitle">Dashboard</div>
+          <div class="page-sub" id="pageSub">İşlemleri soldaki menüden yönet.</div>
+        </div>
+        <div class="topbar-right">
+          <div class="user">
+            <i class="fa-regular fa-circle-user"></i>
+            <span>Hoş geldiniz <b>FaizOtomasyon Test</b></span>
+          </div>
+        </div>
+      </header>
+
+      <section class="content">
+
+        <div class="view" id="view-home">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Hızlı Akış</div>
+              <ol class="steps">
+                <li><b>Excel Template</b> indir</li>
+                <li>Template'i doldur ve <b>Excel Yükleme</b> ile import et</li>
+                <li><b>Faiz Batch</b> çalıştır</li>
+                <li><b>Rapor Export</b> ile çıktıyı indir</li>
+              </ol>
+            </div>
+            <div class="card">
+              <div class="card-title">İpuçları</div>
+              <ul class="bullets">
+                <li><b>esas_no</b> UNIQUE: aynı esas_no tekrar gelirse <b>UPDATE</b> olur.</li>
+                <li>Faiz oranları sadece <b>Scripts/constants.py</b> üzerinden gelir.</li>
+                <li>insurance: monthly = case_value * rate * 30/360</li>
+                <li>other + personel_alacak_flag=1: cumul = prev + severance + moral</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Durum</div>
+            <div class="status-row">
+              <div class="status-chip"><i class="fa-solid fa-server"></i> API: <span id="apiHealth">Kontrol
+                  ediliyor...</span></div>
+              <div class="status-chip"><i class="fa-solid fa-database"></i> SQLite: <span id="dbHealth">Kontrol
+                  ediliyor...</span></div>
+            </div>
+            <div class="actions">
+              <button class="btn" id="btnHealth" onclick="checkHealth()"><i class="fa-solid fa-rotate"></i>
+                Yenile</button>
+              <a class="btn btn-ghost" href="/docs" target="_blank"><i class="fa-solid fa-book"></i> Swagger</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="view" id="view-template">
+          <div class="card">
+            <div class="card-title">Excel Template İndir</div>
+            <p class="muted">
+              Template'i indir, gerekli kolonları doldur ve sonra Excel Yükleme ekranından import et.
+              <br />Not: <b>interest_rate</b> Excel'den alınmaz; batch sırasında <b>constants.py</b> ile hesaplanır.
+            </p>
+            <div class="actions">
+              <button class="btn" onclick="downloadTemplate()">
+                <i class="fa-solid fa-download"></i> Template İndir
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="view" id="view-import">
+          <div class="card">
+            <div class="card-title">Excel Yükleme (Import)</div>
+            <p class="muted">Bu ay yeni kayıt varsa import et. Yeni kayıt yoksa bu adımı atlayıp Batch Çalıştır’a bas.
+            </p>
+
+            <div class="upload-box">
+              <input type="file" id="excelFile" accept=".xlsx" />
+              <div class="actions">
+                <button type="button" id="importBtn" onclick="startImport()">
+                  Import Başlat
+                </button>
+              </div>
+              <div class="progress-wrap">
+                <div class="progress">
+                  <div id="importProgress"></div>
+                </div>
+                <div class="progress-text" id="importProgressText">0%</div>
+              </div>
+              <div class="status" id="importStatus"></div>
+
+              <div class="card-title">Faiz Batch (Import sonrası otomatik)</div>
+
+              <div class="meta-row">
+                <div class="meta-item">
+                  <span class="meta-label">Son Güncelleme:</span>
+                  <span class="meta-value" id="lastUpdatedText">—</span>
+                </div>
+              </div>
+
+              <div class="callout">
+                <div><b>insurance</b>: monthly_interest_amount = case_value * rate * 30/360, current_cumul_interest =
+                  prev + monthly</div>
+                <div><b>other</b> + <b>personel_alacak_flag=1</b>: current_cumul_interest = prev +
+                  severance_interest_amount + moral_interest_amount</div>
+              </div>
+
+              <div class="actions">
+                <!-- istersen manuel tetikleme dursun (auto da çalışacak) -->
+                <button id="batchBtn" onclick="startBatch()">Batch Çalıştır
+                </button>
+              </div>
+
+              <div class="progress">
+                <div id="batchProgress"></div>
+                <div class="progress-wrap">
+                  <div class="progress">
+                    <div id="batchProgress"></div>
+                  </div>
+                  <div class="progress-text" id="batchProgressText">0%</div>
+                </div>
+                <div class="status" id="batchStatus"></div>
+
+                <div class="status" id="importStatus"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="view" id="view-export">
+            <div class="card">
+              <div class="card-title">Rapor Export</div>
+              <p class="muted">Export hazırlanır; hazır olunca otomatik indirme başlar.</p>
+              <div class="actions">
+                <button class="btn" id="exportBtn" onclick="startExport()" disabled>
+                  <i class="fa-solid fa-file-arrow-down"></i> Export İndir
+                </button>
+              </div>
+              <div class="progress">
+                <div id="exportProgress"></div>
+              </div>
+              <div class="status" id="exportStatus"></div>
+            </div>
+          </div>
+
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
